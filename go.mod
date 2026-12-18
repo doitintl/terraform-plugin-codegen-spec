@@ -1,8 +1,6 @@
-module github.com/hashicorp/terraform-plugin-codegen-spec
+module github.com/doitintl/terraform-plugin-codegen-spec
 
-go 1.22.0
-
-toolchain go1.22.7
+go 1.27.5
 
 require (
 	github.com/google/go-cmp v0.7.0

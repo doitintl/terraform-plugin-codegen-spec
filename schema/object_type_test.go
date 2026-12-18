@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/hashicorp/terraform-plugin-codegen-spec/schema"
+	"github.com/doitintl/terraform-plugin-codegen-spec/schema"
 )
 
 // TestObjectType_Equal does not test for equality of schema.ObjectType.CustomType

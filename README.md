@@ -2,6 +2,23 @@
 
 > _[Terraform Provider Code Generation](https://developer.hashicorp.com/terraform/plugin/code-generation) is currently in tech preview. If you have general questions or feedback about provider code generation, please create a new topic in the [Plugin Development Community Forum](https://discuss.hashicorp.com/c/terraform-providers/tf-plugin-sdk)._
 
+## DoiT fork
+
+Use `github.com/doitintl/terraform-plugin-codegen-spec` in both generators.
+Pin the same commit in both. The module supports the original [0.1 schema](spec/v0.1/schema.json)
+and [schema 0.2](spec/v0.2/schema.json). Call `spec.Parse` to check both the
+JSON structure and the recursive resource rules.
+
+Version 0.2 adds the optional boolean `write_only` beside `sensitive` on
+resource attributes other than sets. A write-only value must be required
+or optional, with no default. Every child of a write-only nested attribute
+must also be write-only. Set attributes, set blocks and computed attributes
+(including optional and computed attributes) cannot contain write-only fields.
+
+The [example](spec/v0.2/example.json) pairs a write-only object with a normal
+integer version argument. This convention belongs to the OpenAPI generator.
+The spec does not require a particular change detection mechanism.
+
 ## Overview
 
 The Terraform Provider Code Specification is a versioned interface which is defined with a JSON schema, and has associated Go language bindings. The specification defines a [Terraform Provider](https://developer.hashicorp.com/terraform/plugin) representation which can be used for the generation of Go code for use in a provider, for example, with the [Plugin Framework Code Generator](https://developer.hashicorp.com/terraform/plugin/code-generation/framework-generator).

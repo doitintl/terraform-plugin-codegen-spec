@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-codegen-spec/datasource"
-	"github.com/hashicorp/terraform-plugin-codegen-spec/schema"
+	"github.com/doitintl/terraform-plugin-codegen-spec/datasource"
+	"github.com/doitintl/terraform-plugin-codegen-spec/schema"
 )
 
 func TestAttributes_Validate(t *testing.T) {

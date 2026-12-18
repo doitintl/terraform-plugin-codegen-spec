@@ -57,6 +57,8 @@ func Validate(ctx context.Context, document []byte) error {
 	switch versionedDocument.Version {
 	case Version0_1:
 		schemaVersion = JSONSchemaVersion0_1
+	case Version0_2:
+		schemaVersion = JSONSchemaVersion0_2
 	default:
 		return fmt.Errorf("version: %q is unsupported", versionedDocument.Version)
 	}

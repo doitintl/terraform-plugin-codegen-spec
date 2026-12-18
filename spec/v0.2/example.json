@@ -1,0 +1,37 @@
+{
+  "version": "0.2",
+  "provider": { "name": "example" },
+  "resources": [
+    {
+      "name": "connection",
+      "schema": {
+        "attributes": [
+          {
+            "name": "credentials",
+            "single_nested": {
+              "computed_optional_required": "required",
+              "write_only": true,
+              "attributes": [
+                {
+                  "name": "token",
+                  "string": {
+                    "computed_optional_required": "required",
+                    "write_only": true,
+                    "sensitive": true
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "credentials_version",
+            "int64": {
+              "computed_optional_required": "required",
+              "description": "Start at 1 and increment this value whenever credentials changes."
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
