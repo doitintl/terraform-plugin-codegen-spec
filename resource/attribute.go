@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/hashicorp/terraform-plugin-codegen-spec/schema"
+	"github.com/doitintl/terraform-plugin-codegen-spec/schema"
 )
 
 // AttributeValidateRequest defines the Path of the attribute that is
@@ -24,6 +24,10 @@ type Attributes []Attribute
 // instances where an attribute contains nested attributes. Validate delegates to
 // ObjectAttributeTypes.Validate when the attribute is an ObjectAttribute.
 func (a Attributes) Validate(ctx context.Context, req AttributeValidateRequest) error {
+	return a.validate(ctx, req, writeOnlyRules{})
+}
+
+func (a Attributes) validate(ctx context.Context, req AttributeValidateRequest, rules writeOnlyRules) error {
 	attributeNames := make(map[string]struct{}, len(a))
 
 	var errs, nestedErrs []error
@@ -45,17 +49,14 @@ func (a Attributes) Validate(ctx context.Context, req AttributeValidateRequest) 
 			Path: fmt.Sprintf("%s attribute %q", req.Path, attribute.Name),
 		}
 
-		switch {
-		case attribute.ListNested != nil:
-			err = attribute.ListNested.NestedObject.Attributes.Validate(ctx, attributeValidateRequest)
-		case attribute.MapNested != nil:
-			err = attribute.MapNested.NestedObject.Attributes.Validate(ctx, attributeValidateRequest)
-		case attribute.Object != nil:
+		settings := attribute.settings()
+		if validationErr := rules.validate(attributeValidateRequest.Path, settings); validationErr != nil {
+			errs = append(errs, validationErr)
+		}
+		if children := attribute.NestedAttributes(); children != nil {
+			err = children.validate(ctx, attributeValidateRequest, rules.children(attribute, settings))
+		} else if attribute.Object != nil {
 			err = attribute.Object.AttributeTypes.Validate(ctx, objectValidateRequest)
-		case attribute.SetNested != nil:
-			err = attribute.SetNested.NestedObject.Attributes.Validate(ctx, attributeValidateRequest)
-		case attribute.SingleNested != nil:
-			err = attribute.SingleNested.Attributes.Validate(ctx, attributeValidateRequest)
 		}
 
 		if err != nil {
@@ -143,6 +144,10 @@ type BoolAttribute struct {
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
 
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
+
 	// Validators define types and functions that provide validation
 	// functionality for the block.
 	Validators schema.BoolValidators `json:"validators,omitempty"`
@@ -178,6 +183,10 @@ type DynamicAttribute struct {
 	// Sensitive indicates whether the value of the attribute should
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
+
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
 
 	// Validators define types and functions that provide validation
 	// functionality for the block.
@@ -217,6 +226,10 @@ type Float64Attribute struct {
 	// Sensitive indicates whether the value of the attribute should
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
+
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
 
 	// Validators define types and functions that provide validation
 	// functionality for the block.
@@ -258,6 +271,10 @@ type Int64Attribute struct {
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
 
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
+
 	// Validators define types and functions that provide validation
 	// functionality for the block.
 	Validators schema.Int64Validators `json:"validators,omitempty"`
@@ -298,6 +315,10 @@ type ListAttribute struct {
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
 
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
+
 	// Validators define types and functions that provide validation
 	// functionality for the block.
 	Validators schema.ListValidators `json:"validators,omitempty"`
@@ -334,6 +355,10 @@ type ListNestedAttribute struct {
 	// Sensitive indicates whether the value of the attribute should
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
+
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
 
 	// Validators define types and functions that provide validation
 	// functionality for the block.
@@ -375,6 +400,10 @@ type MapAttribute struct {
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
 
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
+
 	// Validators define types and functions that provide validation
 	// functionality for the block.
 	Validators schema.MapValidators `json:"validators,omitempty"`
@@ -411,6 +440,10 @@ type MapNestedAttribute struct {
 	// Sensitive indicates whether the value of the attribute should
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
+
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
 
 	// Validators define types and functions that provide validation
 	// functionality for the block.
@@ -452,6 +485,10 @@ type NumberAttribute struct {
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
 
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
+
 	// Validators define types and functions that provide validation
 	// functionality for the block.
 	Validators schema.NumberValidators `json:"validators,omitempty"`
@@ -491,6 +528,10 @@ type ObjectAttribute struct {
 	// Sensitive indicates whether the value of the attribute should
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
+
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
 
 	// Validators define types and functions that provide validation
 	// functionality for the block.
@@ -609,6 +650,10 @@ type SingleNestedAttribute struct {
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
 
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
+
 	// Validators define types and functions that provide validation
 	// functionality for the block.
 	Validators schema.ObjectValidators `json:"validators,omitempty"`
@@ -644,6 +689,10 @@ type StringAttribute struct {
 	// Sensitive indicates whether the value of the attribute should
 	// be considered sensitive data.
 	Sensitive *bool `json:"sensitive,omitempty"`
+
+	// WriteOnly indicates that the value is available only in configuration
+	// and is never persisted in the Terraform plan or state.
+	WriteOnly *bool `json:"write_only,omitempty"`
 
 	// Validators define types and functions that provide validation
 	// functionality for the block.

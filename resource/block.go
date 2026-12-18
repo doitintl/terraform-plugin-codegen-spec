@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/hashicorp/terraform-plugin-codegen-spec/schema"
+	"github.com/doitintl/terraform-plugin-codegen-spec/schema"
 )
 
 // BlockValidateRequest defines the Path of the block that is
@@ -24,6 +24,10 @@ type Blocks []Block
 // instances where a block contains nested blocks. Validate delegates to
 // Attributes.Validate in instances where the block has attributes.
 func (b Blocks) Validate(ctx context.Context, req BlockValidateRequest) error {
+	return b.validate(ctx, req, false)
+}
+
+func (b Blocks) validate(ctx context.Context, req BlockValidateRequest, insideSet bool) error {
 	blockNames := make(map[string]struct{}, len(b))
 
 	var errs, nestedErrs []error
@@ -45,16 +49,18 @@ func (b Blocks) Validate(ctx context.Context, req BlockValidateRequest) error {
 
 		var attributeErr, blockErr error
 
+		inSet := insideSet || block.SetNested != nil
+		rules := writeOnlyRules{insideSet: inSet}
 		switch {
 		case block.ListNested != nil:
-			attributeErr = block.ListNested.NestedObject.Attributes.Validate(ctx, attributeValidateRequest)
-			blockErr = block.ListNested.NestedObject.Blocks.Validate(ctx, blockValidateRequest)
+			attributeErr = block.ListNested.NestedObject.Attributes.validate(ctx, attributeValidateRequest, rules)
+			blockErr = block.ListNested.NestedObject.Blocks.validate(ctx, blockValidateRequest, inSet)
 		case block.SetNested != nil:
-			attributeErr = block.SetNested.NestedObject.Attributes.Validate(ctx, attributeValidateRequest)
-			blockErr = block.SetNested.NestedObject.Blocks.Validate(ctx, blockValidateRequest)
+			attributeErr = block.SetNested.NestedObject.Attributes.validate(ctx, attributeValidateRequest, rules)
+			blockErr = block.SetNested.NestedObject.Blocks.validate(ctx, blockValidateRequest, inSet)
 		case block.SingleNested != nil:
-			attributeErr = block.SingleNested.Attributes.Validate(ctx, attributeValidateRequest)
-			blockErr = block.SingleNested.Blocks.Validate(ctx, blockValidateRequest)
+			attributeErr = block.SingleNested.Attributes.validate(ctx, attributeValidateRequest, rules)
+			blockErr = block.SingleNested.Blocks.validate(ctx, blockValidateRequest, inSet)
 		}
 
 		if attributeErr != nil {
